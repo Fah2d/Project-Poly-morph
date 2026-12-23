@@ -136,14 +136,20 @@ export function findCompletedSession(progress: Progress, resourceId: string): Se
   return progress.sessions.find((s) => s.resourceId === resourceId && s.completed);
 }
 
+export interface CompletedSession {
+  session: Session;
+  /** False if storage was full or blocked, so the XP was not kept. */
+  saved: boolean;
+}
+
 /**
  * Records a finished session, adds its XP to the domain, and announces any level-ups.
- * Returns the stored session; if this resource was already completed, returns that one unchanged.
+ * If this resource was already completed, returns that session unchanged.
  */
-export function completeSession(session: Session): Session {
+export function completeSession(session: Session): CompletedSession {
   const progress = loadProgress();
   const existing = findCompletedSession(progress, session.resourceId);
-  if (existing) return existing;
+  if (existing) return { session: existing, saved: true };
   const ups = levelUpsFor(progress.domainXp, session.domainId, session.totalXp);
   const saved = saveProgress({
     ...progress,
@@ -151,7 +157,7 @@ export function completeSession(session: Session): Session {
     sessions: [...progress.sessions, session],
   });
   if (saved && ups.length) levelUpListeners.forEach((l) => l(ups));
-  return session;
+  return { session, saved };
 }
 
 /** Clears XP and session history. Today's picks are kept; they aren't progress. */

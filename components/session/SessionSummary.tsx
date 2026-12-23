@@ -9,9 +9,11 @@ interface Props {
   domain: Domain;
   /** False when revisiting a resource that was finished earlier. */
   justFinished: boolean;
+  /** True when the browser refused to store the session, so its XP is not kept. */
+  notSaved?: boolean;
 }
 
-export default function SessionSummary({ session, domain, justFinished }: Props) {
+export default function SessionSummary({ session, domain, justFinished, notSaved = false }: Props) {
   const domainXp = useProgress().domainXp[domain.id] ?? 0;
   const rows = [
     { label: "Quiz", xp: session.xp.quiz, max: 5 * QUIZ_XP_PER_CORRECT },
@@ -33,6 +35,13 @@ export default function SessionSummary({ session, domain, justFinished }: Props)
           </p>
         )}
       </div>
+      {notSaved && (
+        <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          <span className="font-bold">Your progress couldn&apos;t be saved.</span> This browser blocked or ran out of local
+          storage, so this XP won&apos;t count toward your levels. Allow site data for this page (or leave private
+          browsing) to keep future progress.
+        </p>
+      )}
       <dl className="divide-y divide-slate-100 rounded-xl border border-slate-200">
         {rows.map((r) => (
           <div key={r.label} className="flex items-center justify-between px-4 py-3">
