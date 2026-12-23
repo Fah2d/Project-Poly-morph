@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { completeSession, findCompletedSession } from "@/lib/storage";
+import { completeSession, findCompletedSession, type CompletedSession } from "@/lib/storage";
 import type { Domain, Grade, Resource, Session } from "@/lib/types";
 import { useHydrated, useProgress } from "@/lib/useProgress";
 import { COMPLETION_BONUS_XP, explainXp, friendXp, quizXp } from "@/lib/xp";
@@ -31,6 +31,7 @@ export default function SessionFlow({ resource, domain }: { resource: Resource; 
   const [stage, setStage] = useState<Stage>("reading");
   const [scores, setScores] = useState<Scores>({ quizCorrect: 0, explainScore: 0 });
   const [friendGrade, setFriendGrade] = useState<Grade | null>(null);
+  const [finished, setFinished] = useState<CompletedSession | null>(null);
 
   if (!hydrated) {
     return <div className="h-64 animate-pulse rounded-2xl bg-slate-200" aria-busy="true" />;
@@ -53,13 +54,23 @@ export default function SessionFlow({ resource, domain }: { resource: Resource; 
       totalXp: xp.quiz + xp.explain + xp.friend + xp.bonus,
       completed: true,
     };
-    completeSession(session); // no-op if this resource was already completed (e.g. in another tab)
+    // No-op if this resource was already completed (e.g. in another tab).
+    setFinished(completeSession(session));
     setFriendGrade(grade);
   }
 
   // A finished resource always shows its summary, except right after grading the last step.
-  if (completed && !(stage === "friend" && friendGrade)) {
-    return <SessionSummary session={completed} domain={domain} justFinished={stage === "summary"} />;
+  // If storage failed, `completed` stays empty, so fall back to the session just finished.
+  const summary = completed ?? (stage === "summary" ? finished?.session : undefined);
+  if (summary && !(stage === "friend" && friendGrade)) {
+    return (
+      <SessionSummary
+        session={summary}
+        domain={domain}
+        justFinished={stage === "summary"}
+        notSaved={stage === "summary" && finished?.saved === false}
+      />
+    );
   }
 
   return (
