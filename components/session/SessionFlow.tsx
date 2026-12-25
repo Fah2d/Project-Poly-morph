@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { randomId } from "@/lib/id";
 import { completeSession, findCompletedSession, type CompletedSession } from "@/lib/storage";
 import type { Domain, Grade, Resource, Session } from "@/lib/types";
 import { useHydrated, useProgress } from "@/lib/useProgress";
@@ -45,7 +46,7 @@ export default function SessionFlow({ resource, domain }: { resource: Resource; 
       bonus: COMPLETION_BONUS_XP,
     };
     const session: Session = {
-      id: crypto.randomUUID(),
+      id: randomId(),
       date: new Date().toISOString(),
       domainId: domain.id,
       resourceId: resource.id,
