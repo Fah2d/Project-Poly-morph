@@ -3,7 +3,7 @@
 // older schema versions are migrated forward.
 import { z } from "zod";
 import type { DailyPicks, Progress, Resource, Session } from "./types";
-import { levelUpsFor, type LevelUp } from "./xp";
+import { levelUpsFor, type LevelUp } from "./xp.ts";
 
 const KEY = "levelread:progress";
 export const PROGRESS_VERSION = 2;
@@ -36,11 +36,17 @@ const PicksSchema = z.object({
   resources: z.record(z.string(), z.array(ResourceSchema)),
 });
 
-const ProgressSchema = z.object({
+const XpSchema = z.number().nonnegative();
+
+/**
+ * Only the outer shape must be valid. Entries are checked one by one in `parse`, so a single
+ * bad session, XP value, or stale picks cache is dropped instead of wiping all progress.
+ */
+const ProgressShapeSchema = z.object({
   version: z.literal(PROGRESS_VERSION),
-  domainXp: z.record(z.string(), z.number().nonnegative()),
-  sessions: z.array(SessionSchema),
-  picks: PicksSchema.nullable(),
+  domainXp: z.record(z.string(), z.unknown()),
+  sessions: z.array(z.unknown()),
+  picks: z.unknown(),
 });
 
 /** Upgrades older saved data one version at a time. */
@@ -69,8 +75,24 @@ function parse(raw: string): Progress | null {
     while (typeof data?.version === "number" && data.version < PROGRESS_VERSION && MIGRATIONS[data.version]) {
       data = MIGRATIONS[data.version](data);
     }
-    const parsed = ProgressSchema.safeParse(data);
-    return parsed.success ? parsed.data : null;
+    const shape = ProgressShapeSchema.safeParse(data);
+    if (!shape.success) return null;
+    const { domainXp, sessions, picks } = shape.data;
+    return {
+      version: PROGRESS_VERSION,
+      domainXp: Object.fromEntries(
+        Object.entries(domainXp).flatMap(([id, xp]) => {
+          const ok = XpSchema.safeParse(xp);
+          return ok.success ? [[id, ok.data]] : [];
+        }),
+      ),
+      sessions: sessions.flatMap((s) => {
+        const ok = SessionSchema.safeParse(s);
+        return ok.success ? [ok.data] : [];
+      }),
+      // Picks are only a cache of today's choices; if they don't parse, they are refetched.
+      picks: PicksSchema.nullable().catch(null).parse(picks ?? null),
+    };
   } catch {
     return null;
   }
