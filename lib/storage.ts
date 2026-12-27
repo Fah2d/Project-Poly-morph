@@ -194,11 +194,15 @@ export function getTodaysPicks(progress: Progress, date: string): DailyPicks | n
   return progress.picks?.date === date ? progress.picks : null;
 }
 
-/** Saves today's domain picks (only the first time today, so they stay stable all day). */
+/**
+ * Saves today's domain picks (only the first time today, so they stay stable all day).
+ * Resources already cached today, e.g. from opening a domain page first, are kept.
+ */
 export function saveDomainPicks(date: string, domainIds: string[]): void {
   const progress = loadProgress();
-  if (getTodaysPicks(progress, date)) return;
-  saveProgress({ ...progress, picks: { date, domainIds, resources: {} } });
+  const picks = getTodaysPicks(progress, date);
+  if (picks?.domainIds.length) return;
+  saveProgress({ ...progress, picks: { date, domainIds, resources: picks?.resources ?? {} } });
 }
 
 export function saveResourcePicks(date: string, domainId: string, resources: Resource[]): void {

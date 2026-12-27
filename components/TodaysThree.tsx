@@ -13,13 +13,14 @@ export default function TodaysThree() {
   const progress = useProgress();
   const dateKey = hydrated ? todayKey() : null;
   const saved = dateKey ? getTodaysPicks(progress, dateKey) : null;
-  const domains: Domain[] = !dateKey
-    ? []
-    : (saved?.domainIds.map(getDomain).filter((d): d is Domain => !!d) ?? getDailyDomains(dateKey));
+  // Picks can exist with no domains yet when a domain page was opened before the home page today.
+  const hasSavedDomains = !!saved?.domainIds.length;
+  const savedDomains = saved?.domainIds.map(getDomain).filter((d): d is Domain => !!d) ?? [];
+  const domains: Domain[] = !dateKey ? [] : savedDomains.length ? savedDomains : getDailyDomains(dateKey);
 
   useEffect(() => {
-    if (dateKey && !saved) saveDomainPicks(dateKey, getDailyDomains(dateKey).map((d) => d.id));
-  }, [dateKey, saved]);
+    if (dateKey && !hasSavedDomains) saveDomainPicks(dateKey, getDailyDomains(dateKey).map((d) => d.id));
+  }, [dateKey, hasSavedDomains]);
 
   if (!dateKey) {
     return (
