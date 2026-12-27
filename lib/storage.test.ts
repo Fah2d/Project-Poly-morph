@@ -6,6 +6,7 @@ import {
   PROGRESS_VERSION,
   resetProgress,
   saveDomainPicks,
+  saveResourcePicks,
   subscribeLevelUps,
 } from "./storage.ts";
 
@@ -163,5 +164,39 @@ describe("resetProgress", () => {
     assert.deepEqual(progress.domainXp, {});
     assert.deepEqual(progress.sessions, []);
     assert.deepEqual(progress.picks?.domainIds, ["physics", "art", "history"]);
+  });
+});
+
+describe("saveDomainPicks", () => {
+  const resource = {
+    id: "aaaaaaaaaaaa",
+    domainId: "space",
+    title: "Black holes",
+    url: "https://en.wikipedia.org/wiki/Black_hole",
+    source: "wikipedia" as const,
+    summary: "What black holes are.",
+    wordCount: 1200,
+    readMinutes: 6,
+  };
+
+  test("keeps the first picks of the day", () => {
+    saveDomainPicks("2026-12-27", ["physics", "art", "history"]);
+    saveDomainPicks("2026-12-27", ["space", "film", "chemistry"]);
+    assert.deepEqual(loadProgress().picks?.domainIds, ["physics", "art", "history"]);
+  });
+
+  test("replaces yesterday's picks", () => {
+    saveDomainPicks("2026-12-26", ["physics", "art", "history"]);
+    saveDomainPicks("2026-12-27", ["space", "film", "chemistry"]);
+    assert.deepEqual(loadProgress().picks, { date: "2026-12-27", domainIds: ["space", "film", "chemistry"], resources: {} });
+  });
+
+  test("still saves domains after a domain page cached resources first", () => {
+    saveResourcePicks("2026-12-27", "space", [resource]);
+    assert.deepEqual(loadProgress().picks?.domainIds, []);
+    saveDomainPicks("2026-12-27", ["physics", "art", "history"]);
+    const picks = loadProgress().picks;
+    assert.deepEqual(picks?.domainIds, ["physics", "art", "history"]);
+    assert.deepEqual(picks?.resources, { space: [resource] });
   });
 });
