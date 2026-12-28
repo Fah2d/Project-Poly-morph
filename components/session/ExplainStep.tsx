@@ -3,6 +3,7 @@
 import { useState } from "react";
 import ErrorCard from "@/components/ErrorCard";
 import { postJson, toApiError, type ApiError } from "@/lib/api";
+import { focusOnMount } from "@/lib/focus";
 import type { Domain, Grade } from "@/lib/types";
 import { usePostJson } from "@/lib/usePostJson";
 import ExplainResult from "./ExplainResult";
@@ -30,7 +31,9 @@ export default function ExplainStep({ resourceId, domain, onContinue }: Props) {
   if (state.status === "loading") {
     return (
       <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-6" aria-busy="true">
-        <p className="font-bold text-slate-600">Thinking of a good question…</p>
+        <p ref={focusOnMount} tabIndex={-1} className="font-bold text-slate-600 outline-none">
+          Thinking of a good question…
+        </p>
         <div className="h-6 w-4/5 animate-pulse rounded bg-slate-200" />
         <div className="h-32 animate-pulse rounded-xl bg-slate-100" />
       </div>
@@ -66,7 +69,9 @@ export default function ExplainStep({ resourceId, domain, onContinue }: Props) {
       }}
     >
       <p className="text-sm font-bold uppercase tracking-wide text-slate-500">Explain it in your own words</p>
-      <h2 className="text-xl font-extrabold leading-snug">{question}</h2>
+      <h2 ref={focusOnMount} tabIndex={-1} className="text-xl font-extrabold leading-snug outline-none">
+        {question}
+      </h2>
       <label htmlFor="explain-answer" className="sr-only">
         Your answer
       </label>

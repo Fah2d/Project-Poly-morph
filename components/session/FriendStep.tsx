@@ -3,6 +3,7 @@
 import { useState } from "react";
 import ErrorCard from "@/components/ErrorCard";
 import { postJson, toApiError, type ApiError } from "@/lib/api";
+import { focusOnMount } from "@/lib/focus";
 import type { Domain, Grade } from "@/lib/types";
 
 const MAX_CHARS = 3000;
@@ -44,7 +45,9 @@ export default function FriendStep({ resourceId, domain, onGraded }: Props) {
       }}
     >
       <p className="text-sm font-bold uppercase tracking-wide text-slate-500">Tell a friend</p>
-      <h2 className="text-xl font-extrabold leading-snug">Teach it to someone, then tell us how it went.</h2>
+      <h2 ref={focusOnMount} tabIndex={-1} className="text-xl font-extrabold leading-snug outline-none">
+        Teach it to someone, then tell us how it went.
+      </h2>
       <p className="text-sm text-slate-600">
         We can&apos;t check the conversation, so this is graded on how clearly you explained it and the effort you put in.
       </p>

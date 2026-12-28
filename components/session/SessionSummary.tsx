@@ -1,5 +1,6 @@
 import Link from "next/link";
 import LevelBar from "@/components/LevelBar";
+import { focusOnMount } from "@/lib/focus";
 import type { Domain, Session } from "@/lib/types";
 import { useProgress } from "@/lib/useProgress";
 import { COMPLETION_BONUS_XP, EXPLAIN_XP_PER_POINT, FRIEND_XP_PER_POINT, levelInfo, QUIZ_XP_PER_CORRECT } from "@/lib/xp";
@@ -26,7 +27,14 @@ export default function SessionSummary({ session, domain, justFinished, notSaved
     <section className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
       <div className="space-y-2 text-center">
         <p className="text-5xl" aria-hidden>{justFinished ? "🎉" : domain.emoji}</p>
-        <h2 className="text-2xl font-black">{justFinished ? "Session complete!" : "You've already completed this one"}</h2>
+        {/* Only move focus when arriving from the last step, not when the page opens on an old summary. */}
+        <h2
+          ref={justFinished ? focusOnMount : undefined}
+          tabIndex={justFinished ? -1 : undefined}
+          className="text-2xl font-black outline-none"
+        >
+          {justFinished ? "Session complete!" : "You've already completed this one"}
+        </h2>
         <p className="text-slate-600">{session.resourceTitle}</p>
         {!justFinished && (
           <p className="text-sm text-slate-500">
