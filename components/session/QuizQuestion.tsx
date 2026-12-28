@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { focusOnMount } from "@/lib/focus";
 import type { Domain, Question } from "@/lib/types";
 import { QUIZ_XP_PER_CORRECT } from "@/lib/xp";
 
@@ -50,7 +51,9 @@ export default function QuizQuestion({ question, number, total, domain, onNext }
           <div className="h-full rounded-full" style={{ width: `${((number - 1) / total) * 100}%`, backgroundColor: domain.color }} />
         </div>
       </div>
-      <h2 className="text-xl font-extrabold leading-snug">{question.question}</h2>
+      <h2 ref={focusOnMount} tabIndex={-1} className="text-xl font-extrabold leading-snug outline-none">
+        {question.question}
+      </h2>
       <ul className="space-y-2">
         {question.options.map((option, i) => {
           const state = optionState(i, picked, question.correctIndex);
