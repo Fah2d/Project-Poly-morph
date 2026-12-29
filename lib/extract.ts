@@ -1,6 +1,7 @@
 import "server-only";
 import { Readability } from "@mozilla/readability";
 import { JSDOM, VirtualConsole } from "jsdom";
+import { fetchPublic } from "./publicUrl";
 
 export const MIN_WORDS = 300;
 /**
@@ -47,28 +48,6 @@ export function toArticle(url: string, title: string, rawText: string): Article 
   return wordCount >= MIN_WORDS ? { url, title: title.trim(), text, wordCount } : null;
 }
 
-/** Only public http(s) URLs; blocks localhost and private IP ranges. */
-export function isPublicHttpUrl(raw: string): boolean {
-  let url: URL;
-  try {
-    url = new URL(raw);
-  } catch {
-    return false;
-  }
-  if (url.protocol !== "https:" && url.protocol !== "http:") return false;
-  const host = url.hostname.toLowerCase();
-  return !(
-    host === "localhost" ||
-    host.endsWith(".local") ||
-    host.endsWith(".internal") ||
-    host.startsWith("[") ||
-    /^(127|10|0)\./.test(host) ||
-    /^192\.168\./.test(host) ||
-    /^169\.254\./.test(host) ||
-    /^172\.(1[6-9]|2\d|3[01])\./.test(host)
-  );
-}
-
 /** Must run before Readability, which strips <script> tags from the document. */
 function hasPaywallMarkup(doc: Document): boolean {
   const ldJson = [...doc.querySelectorAll('script[type="application/ld+json"]')];
@@ -78,21 +57,21 @@ function hasPaywallMarkup(doc: Document): boolean {
 /**
  * Fetches a web page and extracts its main text with Readability.
  * Returns null when the page fails to load, is paywalled, or is under MIN_WORDS.
+ * Every redirect hop must be a public URL (see fetchPublic).
  */
 export async function extractArticle(url: string): Promise<Article | null> {
-  if (!isPublicHttpUrl(url)) return null;
-  let res: Response;
+  let fetched: Awaited<ReturnType<typeof fetchPublic>>;
   try {
-    res = await fetch(url, {
+    fetched = await fetchPublic(url, {
       headers: { "User-Agent": USER_AGENT, Accept: "text/html,application/xhtml+xml" },
-      redirect: "follow",
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
   } catch {
     return null;
   }
-  const finalUrl = res.url || url;
-  if (!res.ok || !(res.headers.get("content-type") ?? "").includes("html") || !isPublicHttpUrl(finalUrl)) {
+  if (!fetched) return null;
+  const { res, url: finalUrl } = fetched;
+  if (!res.ok || !(res.headers.get("content-type") ?? "").includes("html")) {
     await res.body?.cancel();
     return null;
   }

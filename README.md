@@ -67,7 +67,7 @@ Level N takes `100 × N^1.5` total XP (L1 = 100, L2 = 283, L3 = 520, …). Every
    - fails to load or isn't HTML;
    - looks paywalled (JSON-LD `isAccessibleForFree: false` or "subscribe to keep reading" text);
    - has under 300 words;
-   - points at localhost or a private network.
+   - points at localhost or a private network, or redirects there (every redirect hop is checked before it is requested).
 
    URLs are normalized so the 3 results are always distinct.
 5. **Summaries:** one Gemini call writes a 1-2 sentence summary for all 3 articles.
@@ -98,6 +98,6 @@ SPEC.md           the phased build spec
 | `npm run build` | Production build (also type-checks) |
 | `npm run lint` | ESLint |
 | `npx tsc --noEmit` | Type-check only |
-| `npm test` | Unit tests for XP/levels, daily domain picks, session ids and saved progress (`lib/*.test.ts`) |
+| `npm test` | Unit tests for XP/levels, daily domain picks, session ids, saved progress and the article URL guard (`lib/*.test.ts`) |
 
 Tests use Node's built-in test runner and run the TypeScript directly, so they need Node 22.18+ (or 23.6+) and no extra packages.
