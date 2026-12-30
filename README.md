@@ -98,6 +98,6 @@ SPEC.md           the phased build spec
 | `npm run build` | Production build (also type-checks) |
 | `npm run lint` | ESLint |
 | `npx tsc --noEmit` | Type-check only |
-| `npm test` | Unit tests for XP/levels, daily domain picks, session ids, saved progress and the article URL guard (`lib/*.test.ts`) |
+| `npm test` | Unit tests for XP/levels, daily domain picks, session ids, saved progress, quiz validation and the article URL guard (`lib/*.test.ts`) |
 
 Tests use Node's built-in test runner and run the TypeScript directly, so they need Node 22.18+ (or 23.6+) and no extra packages.
