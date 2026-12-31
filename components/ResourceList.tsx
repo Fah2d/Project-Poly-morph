@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { todayKey } from "@/lib/domains";
-import { getTodaysPicks, saveResourcePicks } from "@/lib/storage";
+import { findCompletedSession, getTodaysPicks, saveResourcePicks } from "@/lib/storage";
 import type { Resource } from "@/lib/types";
 import { usePostJson } from "@/lib/usePostJson";
 import { useHydrated, useProgress } from "@/lib/useProgress";
@@ -26,7 +26,7 @@ export default function ResourceList({ domainId }: { domainId: string }) {
     return (
       <div className="grid gap-4 md:grid-cols-3">
         {resources.map((r) => (
-          <ResourceCard key={r.id} resource={r} />
+          <ResourceCard key={r.id} resource={r} completed={findCompletedSession(progress, r.id)} />
         ))}
       </div>
     );
