@@ -5,6 +5,7 @@ import { todayKey } from "./domains";
 import type { Article } from "./extract";
 import { generateJson } from "./gemini";
 import { searchWithGrounding } from "./grounding";
+import { rankByRelevance } from "./relevance";
 import { cachedDaily, saveResource } from "./resourceStore";
 import { searchSources, type Candidate } from "./sources";
 import type { Domain, Resource, SourceId } from "./types";
@@ -67,27 +68,6 @@ export function normalizeUrl(raw: string): string {
   }
 }
 
-const STOPWORDS = new Set(["about", "from", "into", "that", "their", "there", "these", "this", "what", "when", "where", "which", "with", "your"]);
-
-/** Lowercase word stems (4+ letters) for rough title matching. */
-function stems(text: string): Set<string> {
-  const words = text.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}\s]/gu, " ").split(/\s+/);
-  return new Set(words.filter((w) => w.length >= 4 && !STOPWORDS.has(w)).map((w) => w.replace(/(ies|es|s)$/, "")));
-}
-
-/**
- * Keeps API candidates whose title shares a word with the subtopic, best match first
- * (ties keep the domain's preferredSources order). Search APIs often return off-topic hits.
- */
-function rankByRelevance(candidates: Candidate[], sub: Subtopic): Candidate[] {
-  const target = stems(`${sub.title} ${sub.query}`);
-  return candidates
-    .map((c) => ({ c, score: [...stems(c.title)].filter((w) => target.has(w)).length }))
-    .filter((x) => x.score > 0)
-    .sort((a, b) => b.score - a.score)
-    .map((x) => x.c);
-}
-
 /** Loads candidates in order until one is readable and its URL is not taken by another subtopic. */
 async function firstReadable(candidates: Candidate[], claimed: Set<string>) {
   for (const c of candidates) {
@@ -123,7 +103,7 @@ async function summarize(articles: Article[]): Promise<string[]> {
 type Found = { source: SourceId; article: Article };
 
 async function resolveSubtopic(domain: Domain, sub: Subtopic, claimed: Set<string>): Promise<Found | null> {
-  const fromApis = rankByRelevance(await searchSources(domain.preferredSources, sub), sub);
+  const fromApis = rankByRelevance(await searchSources(domain.preferredSources, sub), `${sub.title} ${sub.query}`);
   const found = await firstReadable(fromApis, claimed);
   if (found) return found;
   const fromWeb = await searchWithGrounding(sub.title, domain.name).catch(() => []);

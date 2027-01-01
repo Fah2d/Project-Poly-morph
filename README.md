@@ -61,7 +61,7 @@ Level N takes `100 × N^1.5` total XP (L1 = 100, L2 = 283, L3 = 520, …). Every
    - **Hacker News:** Algolia search; stories link to external articles.
    - **Reddit:** public JSON. It is often blocked for servers, so it is skipped without error.
 
-   Candidates whose title shares no words with the subtopic are dropped. The rest are ranked by overlap, then by source order.
+   Candidates whose title shares no words with the subtopic are dropped (`lib/relevance.ts`; singular and plural forms, and accented and plain spellings, count as the same word). The rest are ranked by overlap, then by source order.
 3. **Grounding fallback (`lib/grounding.ts`):** if no API result is usable, Gemini is called with the Google Search tool to find real article URLs. That call can't use JSON schema mode, so its text is parsed separately. Note that Google Search grounding is **not available on the free tier** for Gemini 3.x models; on the free tier this step finds nothing and the spare subtopics are used instead.
 4. **Extraction and filters (`lib/extract.ts`):** pages are fetched and their main text is extracted with `@mozilla/readability` and `jsdom`. A candidate is rejected, and the next one tried, if it:
    - fails to load or isn't HTML;
@@ -98,6 +98,6 @@ SPEC.md           the phased build spec
 | `npm run build` | Production build (also type-checks) |
 | `npm run lint` | ESLint |
 | `npx tsc --noEmit` | Type-check only |
-| `npm test` | Unit tests for XP/levels, daily domain picks, session ids, saved progress, quiz validation and the article URL guard (`lib/*.test.ts`) |
+| `npm test` | Unit tests for XP/levels, daily domain picks, session ids, saved progress, quiz validation, article title matching and the article URL guard (`lib/*.test.ts`) |
 
 Tests use Node's built-in test runner and run the TypeScript directly, so they need Node 22.18+ (or 23.6+) and no extra packages.
